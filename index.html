@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Buildr Vidz</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0e2a6b;--paper:#eef2f8;--line:#c9d4e8;--sig:#ffc42e;--txt:#14203d;--bad:#c0392b}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 "Space Grotesk",system-ui,sans-serif;background:var(--paper);color:var(--txt)}
+header{background:var(--ink);color:#fff;padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:22px;margin:0;flex:1}header h1 b{background:var(--sig);color:var(--ink);padding:0 8px;border-radius:4px}
+button,select,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:6px;padding:9px 16px;background:var(--ink);color:#fff;font-weight:600}
+button.sig{background:var(--sig);color:var(--ink)}button.ghost{background:transparent;border:1px solid currentColor}button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+main{max-width:1000px;margin:0 auto;padding:20px}.panel{background:#fff;border:2px solid var(--ink);border-radius:8px;padding:18px;margin-bottom:24px}
+label{display:block;font-weight:600;margin:12px 0 4px}input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.row{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}.card img,.card video{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#dfe6f2}
+.card .b{padding:12px}.card p{margin:0 0 8px;font-size:14px}.tag{font-size:13px;color:#4a5a7d}.acts{display:flex;gap:6px;flex-wrap:wrap}.acts button,.acts a{font-size:13px;padding:6px 10px}
+a.btn{background:var(--sig);color:var(--ink);border-radius:6px;font-weight:600;text-decoration:none}
+.pend{aspect-ratio:16/10;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#e4eaf5,#e4eaf5 10px,#eef2f8 10px,#eef2f8 20px)}
+#msg{color:var(--bad);min-height:24px}.hide{display:none}h2{margin:0 0 8px}
+#paywall{position:fixed;inset:0;background:#0e2a6bcc;display:grid;place-items:center;padding:20px}#paywall>div{background:#fff;padding:28px;border-radius:10px;max-width:420px}
+</style></head><body>
+<header><h1><b>Buildr</b> Vidz</h1><span id="usage"></span><button id="up" class="sig hide">Go Pro</button><button id="out" class="ghost hide">Sign out</button></header>
+<main>
+<section id="auth" class="panel hide" style="max-width:420px;margin:40px auto"><h2 id="at">Sign in</h2><p class="tag">5 free clips, then upgrade to Pro.</p>
+<label for="em">Email</label><input id="em" type="email" autocomplete="email"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" minlength="8">
+<p id="msg" role="alert"></p><button id="go">Sign in</button> <button id="sw" class="ghost" style="color:var(--ink)">Create account</button></section>
+<section id="app" class="hide">
+<div class="panel"><h2>New clip</h2>
+<label for="img">Source image</label><input id="img" type="file" accept="image/*">
+<label for="pr">What should happen?</label><textarea id="pr" rows="2" placeholder="Slow push-in as rain starts to fall"></textarea>
+<div class="row"><div><label for="st">Style</label><select id="st"><option>2D animated</option><option>3D rendered</option><option>Cinematic</option></select></div>
+<div><label for="fm">Form</label><select id="fm"><option value="short">Short form (5-10s)</option><option value="long">Long form (15-30s)</option></select></div></div>
+<label for="du">Length: <span id="dv">5</span>s</label><input id="du" type="range" min="5" max="10" value="5">
+<p id="msg2" role="alert" style="color:var(--bad)"></p><button id="gen" class="sig">Generate clip</button></div>
+<h2>Your clips</h2><div id="cards" class="grid"></div></section></main>
+<div id="paywall" class="hide"><div><h2 id="pwt">Upgrade to Pro</h2><p>Pro unlocks unlimited generations, all styles, and long form.</p><button id="buy" class="sig">Upgrade to Pro</button> <button id="cl" class="ghost" style="color:var(--ink)">Not now</button><label for="lk">Have a Gumroad license key?</label><input id="lk" autocomplete="off"><p id="lm" role="alert" style="color:var(--bad);margin:6px 0"></p><button id="rk" class="ghost" style="color:var(--ink)">Redeem key</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const C={url:"YOUR_SUPABASE_URL",key:"YOUR_SUPABASE_ANON_KEY"};
+const sb=supabase.createClient(C.url,C.key),$=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let up=false,session=null,rows=[],timer;
+function mode(){$('at').textContent=up?'Create account':'Sign in';$('go').textContent=up?'Sign up':'Sign in';$('sw').textContent=up?'I have an account':'Create account';}
+$('sw').onclick=()=>{up=!up;mode()};
+$('go').onclick=async()=>{$('msg').textContent='';const a={email:$('em').value,password:$('pw').value};
+ const {error,data}=up?await sb.auth.signUp(a):await sb.auth.signInWithPassword(a);
+ if(error)$('msg').textContent=error.message;else if(up&&!data.session)$('msg').textContent='Check your email to confirm, then sign in.';};
+$('out').onclick=()=>sb.auth.signOut();
+function setDur(){const l=$('fm').value==='long';$('du').min=l?15:5;$('du').max=l?30:10;$('du').value=l?15:5;$('dv').textContent=$('du').value;}
+$('fm').onchange=setDur;$('du').oninput=()=>$('dv').textContent=$('du').value;
+async function api(p,opt={}){const r=await fetch(p,{...opt,headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token}});return {r,j:await r.json().catch(()=>({}))};}
+async function load(){const {data:g}=await sb.from('generations').select('*').order('created_at',{ascending:false});rows=g||[];
+ const {data:p}=await sb.from('profiles').select('pro').single();window.pro=!!p?.pro;
+ $('usage').textContent=window.pro?'Pro':`${Math.max(0,5-rows.length)} free left`;$('up').classList.toggle('hide',window.pro);render();poll();}
+function render(){$('cards').innerHTML=rows.length?rows.map(g=>`<article class="card">${g.status==='done'?`<video src="${esc(g.video_url)}" poster="${esc(g.image_url)}" controls playsinline></video>`:g.status==='failed'?`<img src="${esc(g.image_url)}" alt="">`:`<div class="pend">${g.stage==='merge'?'Stitching clips…':`Rendering part ${(g.seg_urls||[]).length+1} of ${g.segments_total||1}…`}</div>`}
+<div class="b"><p>${esc(g.prompt)}</p><p class="tag">${esc(g.style)} · ${g.duration}s · ${esc(g.status)}</p><div class="acts">
+${g.status==='done'?`<a class="btn" href="${esc(g.video_url)}" download="buildr-vidz-${g.id}.mp4" target="_blank" rel="noopener">Download</a>`:''}
+<button data-e="${g.id}">Edit &amp; redo</button><button class="ghost" style="color:var(--ink)" data-d="${g.id}">Delete</button></div></div></article>`).join(''):'<p>No clips yet. Upload an image above to make your first.</p>';}
+$('cards').onclick=async e=>{const d=e.target.dataset;if(d.d){await sb.from('generations').delete().eq('id',d.d);load();}
+ if(d.e){const g=rows.find(x=>x.id===d.e);$('pr').value=g.prompt;$('st').value=g.style;window.scrollTo({top:0,behavior:'smooth'});$('pr').focus();window.reuse=g.image_url;}};
+function poll(){clearTimeout(timer);const p=rows.filter(g=>g.status==='pending');if(!p.length)return;
+ timer=setTimeout(async()=>{for(const g of p){const {j}=await api('/api/status?id='+g.id);if(j.id){rows=rows.map(x=>x.id===j.id?j:x);}}render();poll();},6000);}
+$('gen').onclick=async()=>{$('msg2').textContent='';const f=$('img').files[0];if(!f&&!window.reuse)return $('msg2').textContent='Choose a source image.';
+ if(!$('pr').value.trim())return $('msg2').textContent='Describe what should happen.';
+ $('gen').disabled=true;$('gen').textContent='Uploading…';
+ try{let url=window.reuse;if(f){const path=`${session.user.id}/${Date.now()}-${f.name.replace(/[^\w.]/g,'_')}`;
+  const {error}=await sb.storage.from('images').upload(path,f);if(error)throw error;url=sb.storage.from('images').getPublicUrl(path).data.publicUrl;}
+  const {r,j}=await api('/api/generate',{method:'POST',body:JSON.stringify({image_url:url,prompt:$('pr').value,style:$('st').value,form:$('fm').value,duration:$('du').value})});
+  if(r.status===402){$('pwt').textContent=j.error;$('paywall').classList.remove('hide');}else if(!r.ok)throw new Error(j.error||'Generation failed');else{window.reuse=null;$('img').value='';load();}
+ }catch(e){$('msg2').textContent=e.message;}$('gen').disabled=false;$('gen').textContent='Generate clip';};
+$('up').onclick=$('buy').onclick=async()=>{const {j}=await api('/api/checkout',{method:'POST'});if(j.url)location=j.url;};
+$('cl').onclick=()=>$('paywall').classList.add('hide');
+$('rk').onclick=async()=>{$('lm').textContent='';const {r,j}=await api('/api/license',{method:'POST',body:JSON.stringify({license_key:$('lk').value})});if(r.ok){$('paywall').classList.add('hide');load();}else $('lm').textContent=j.error||'Could not verify key';};
+function view(s){session=s;$('auth').classList.toggle('hide',!!s);$('app').classList.toggle('hide',!s);$('out').classList.toggle('hide',!s);if(s)load();else{$('usage').textContent='';$('up').classList.add('hide');}}
+sb.auth.onAuthStateChange((_e,s)=>view(s));sb.auth.getSession().then(({data})=>view(data.session));mode();
+</script></body></html>

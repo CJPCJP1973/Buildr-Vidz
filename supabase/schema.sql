@@ -1,0 +1,10 @@
+create table profiles(id uuid primary key references auth.users on delete cascade, pro boolean default false, stripe_customer text, license_key text unique, created_at timestamptz default now());
+create table generations(id uuid primary key default gen_random_uuid(), user_id uuid references auth.users on delete cascade not null, prompt text, style text, form text, duration int, image_url text, video_url text, status text default 'pending', status_url text, response_url text, segments_total int default 1, seg_sec int, stage text default 'seg', seg_urls text[] default '{}', created_at timestamptz default now());
+alter table profiles enable row level security; alter table generations enable row level security;
+create policy "own profile" on profiles for select using (auth.uid()=id);
+create policy "own gens read" on generations for select using (auth.uid()=user_id);
+create policy "own gens delete" on generations for delete using (auth.uid()=user_id);
+create function handle_new_user() returns trigger language plpgsql security definer as $$ begin insert into profiles(id) values(new.id); return new; end $$;
+create trigger on_signup after insert on auth.users for each row execute function handle_new_user();
+insert into storage.buckets(id,name,public) values('images','images',true) on conflict do nothing;
+create policy "upload own images" on storage.objects for insert to authenticated with check(bucket_id='images' and (storage.foldername(name))[1]=auth.uid()::text);
