@@ -36,7 +36,7 @@ a.btn{background:var(--sig);color:var(--ink);border-radius:6px;font-weight:600;t
 <div id="paywall" class="hide"><div><h2 id="pwt">Upgrade to Pro</h2><p>Pro unlocks unlimited generations, all styles, and long form.</p><button id="buy" class="sig">Upgrade to Pro</button> <button id="cl" class="ghost" style="color:var(--ink)">Not now</button><label for="lk">Have a Gumroad license key?</label><input id="lk" autocomplete="off"><p id="lm" role="alert" style="color:var(--bad);margin:6px 0"></p><button id="rk" class="ghost" style="color:var(--ink)">Redeem key</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const C={url:"YOUR_SUPABASE_URL",key:"YOUR_SUPABASE_ANON_KEY"};
+const C={url:"https://rmedmdcijnqmpkoivpaw.supabase.co",key:"sb_publishable_xx5xepNoh4WmVPQAJ3DzLQ_Iwv97p1S"};
 const sb=supabase.createClient(C.url,C.key),$=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let up=false,session=null,rows=[],timer;
