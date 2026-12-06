@@ -1,4 +1,10 @@
-const {createClient}=require('@supabase/supabase-js');
+const 
+async function submit(model,body){
+  if(!process.env.FAL_KEY||!model)throw new Error('FAL_KEY or FAL_MODEL is not set in Vercel');
+  const r=await fetch('https://queue.fal.run/'+model,{method:'POST',headers:H,body:JSON.stringify(body)});
+  const txt=await r.text();let j={};try{j=JSON.parse(txt)}catch{}
+  if(!r.ok)throw new Error('fal '+r.status+': '+(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail||txt)).slice(0,200));
+  return j;}
 const sb=createClient(process.env.SUPABASE_URL||'http://missing.invalid',process.env.SUPABASE_SERVICE_ROLE_KEY||'missing');
 const H={Authorization:'Key '+process.env.FAL_KEY,'Content-Type':'application/json'};
 async function user(req){const t=(req.headers.authorization||'').replace('Bearer ','');
