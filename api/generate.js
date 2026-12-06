@@ -1,7 +1,7 @@
 const {sb,user,submit}=require('./_lib');
 module.exports=async(req,res)=>{
   if(req.method!=='POST')return res.status(405).end();
-  const u=await user(req);if(!u)return res.status(401).json({error:'Sign in required'});
+  const u=await user(req);if(!u)return res.status(401).json({error:'Auth failed: '+(req.authErr||'unknown')});
   const {image_url,prompt,style,form,duration}=req.body||{};
   if(!image_url||!prompt)return res.status(400).json({error:'Image and prompt are required'});
   const {data:p}=await sb.from('profiles').select('pro').eq('id',u.id).single();
