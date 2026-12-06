@@ -1,5 +1,4 @@
-const 
-async function submit(model,body){
+const async function submit(model,body){
   if(!process.env.FAL_KEY||!model)throw new Error('FAL_KEY or FAL_MODEL is not set in Vercel');
   const r=await fetch('https://queue.fal.run/'+model,{method:'POST',headers:H,body:JSON.stringify(body)});
   const txt=await r.text();let j={};try{j=JSON.parse(txt)}catch{}
